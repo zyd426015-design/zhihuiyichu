@@ -124,6 +124,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
         </button>
       </div>
+      <button type="button" id="sample-link" class="btn btn-secondary">使用範例連結 1</button>
       <p id="link-msg" class="msg" aria-live="polite"></p>
     </form>
 
@@ -345,14 +346,15 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
         return wrap;
       }));
     } else {
-      items.replaceChildren(el('p', 'empty', '貼上範例連結後，這裡會出現連結裡的單品。'));
+      items.replaceChildren(el('p', 'empty', '貼上範例連結，或按「使用範例連結」後，這裡會出現連結裡的單品。'));
     }
+    updateSampleLinkButton();
 
     const outfits = $('outfits');
     if (wardrobe.size === 0) {
       outfits.replaceChildren(el('p', 'empty', '還沒有衣櫃照片。按「拍下我的衣櫃」或「使用示例衣櫃照片」後，才會產生搭配圖。'));
     } else if (!currentLink) {
-      outfits.replaceChildren(el('p', 'empty', '貼上範例連結後，才會產生搭配圖。'));
+      outfits.replaceChildren(el('p', 'empty', '貼上範例連結，或按「使用範例連結」後，才會產生搭配圖。'));
     } else {
       const cards = wardrobeOrder.filter(id => wardrobe.has(id))
         .map(id => outfitCard(id, wardrobe.get(id), currentLink));
@@ -361,9 +363,7 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
   }
 
   // ---- 上傳連結 ----
-  $('link-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const value = $('link-input').value.trim();
+  function submitLink(value) {
     if (!value) {
       setMsg($('link-msg'), [['請先貼上網購連結。', true]]);
       return;
@@ -377,6 +377,26 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
       setMsg($('link-msg'), [['找不到這個連結的商品，目前只支援範例連結。', true]]);
     }
     render();
+  }
+
+  $('link-form').addEventListener('submit', e => {
+    e.preventDefault();
+    submitLink($('link-input').value.trim());
+  });
+
+  // ---- 使用範例連結：每按一次換下一個範例連結（1 → 2 → 1 …）----
+  const sampleLinks = [...linksByUrl.values()];
+  function nextSampleLink() {
+    return sampleLinks[(sampleLinks.indexOf(currentLink) + 1) % sampleLinks.length];
+  }
+  function updateSampleLinkButton() {
+    $('sample-link').textContent = '使用範例連結 ' + nextSampleLink().no;
+  }
+
+  $('sample-link').addEventListener('click', () => {
+    const link = nextSampleLink();
+    $('link-input').value = link.url;
+    submitLink(link.url);
   });
 
   // ---- 拍下我的衣櫃 ----
