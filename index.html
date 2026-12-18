@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智慧衣櫃</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --soft: #efece6;
+    --ink: #1f1f1f;
+    --muted: #5c5a55;
+    --line: #d9d5cc;
+    --accent: #2f5d50;
+    --accent-hover: #244a40;
+    --accent-ink: #ffffff;
+    --warn: #9a3b1e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.375rem; margin: 0 0 16px; letter-spacing: .02em; }
+  h2 { font-size: 1.0625rem; margin: 0 0 12px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .controls { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 16px; }
+  .controls > * { min-width: 0; }
+  @media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
+  .label { display: block; font-size: .875rem; color: var(--muted); margin-bottom: 8px; }
+  .row { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px;
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 8px 16px;
+    font: inherit; font-weight: 600; white-space: nowrap;
+    color: var(--accent-ink); background: var(--accent);
+    border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:focus-visible, .btn-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn-file { width: 100%; position: relative; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .msg { margin: 8px 0 0; font-size: .875rem; min-height: 1.4em; }
+  .msg span { display: block; }
+  .msg .warn { color: var(--warn); }
+
+  section.panel { margin-bottom: 16px; }
+  .grid { display: grid; gap: 12px; }
+  .items { grid-template-columns: repeat(3, 1fr); }
+  .outfits { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 560px) {
+    .items { grid-template-columns: repeat(2, 1fr); }
+    .outfits { grid-template-columns: 1fr 1fr; }
+  }
+  .empty {
+    grid-column: 1 / -1; margin: 0; padding: 20px 16px; text-align: center;
+    color: var(--muted); font-size: .9375rem;
+    border: 1px dashed var(--line); border-radius: 8px;
+  }
+
+  .visual {
+    aspect-ratio: 1 / 1; background: var(--soft); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .visual img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .textcard { padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+  .textcard strong { font-size: 1rem; }
+  .textcard .meta { font-size: .875rem; color: var(--muted); }
+  .textcard .note { font-size: .75rem; color: var(--muted); margin-top: 6px; }
+  .cap { margin: 6px 0 0; font-size: .8125rem; color: var(--muted); }
+  .cap b { color: var(--ink); font-weight: 600; }
+
+  .outfit {
+    margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  }
+  .outfit figcaption { font-size: .8125rem; font-weight: 600; }
+  .stage { aspect-ratio: 300 / 540; background: var(--soft); border-radius: 8px; overflow: hidden; }
+  .stage svg { width: 100%; height: 100%; display: block; }
+  .section-note { margin: -6px 0 12px; font-size: .8125rem; color: var(--muted); }
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>智慧衣櫃</h1>
+
+  <div class="controls">
+    <form id="link-form" class="panel" novalidate>
+      <label class="label" for="link-input">網購連結</label>
+      <div class="row">
+        <input id="link-input" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="例如 https://shop.example/products/1001">
+        <button type="submit" class="btn">上傳連結
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <p id="link-msg" class="msg" aria-live="polite"></p>
+    </form>
+
+    <div class="panel">
+      <span class="label">衣櫃照片</span>
+      <label class="btn btn-file">
+        <input id="wardrobe-input" class="visually-hidden" type="file" accept="image/*" multiple>
+        拍下我的衣櫃
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </label>
+      <p id="wardrobe-msg" class="msg" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="items-title">
+    <h2 id="items-title">連結裡面的單品</h2>
+    <div id="items" class="grid items"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="outfits-title">
+    <h2 id="outfits-title">生成搭配完成的圖片</h2>
+    <p class="section-note">衣服去背後合成在示意人形上，不是真人照片。</p>
+    <div id="outfits" class="grid outfits"></div>
+  </section>
+</main>
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- 去背：把接近示例圖底色 (236,233,227) 的像素變透明。
+         先算每個顏色跟底色差多少（比底色暗的權重 1、比底色亮的權重 2），
+         三個顏色加總後，差距小於 0.15 的變透明、大於 0.3 的完全不透明。 -->
+    <filter id="remove-bg" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+      <feColorMatrix in="SourceGraphic" type="matrix"
+        values="1 0 0 0 -0.4255  0 1 0 0 -0.4137  0 0 1 0 -0.3902  0 0 0 1 0" result="shift"/>
+      <feComponentTransfer in="shift" result="dist">
+        <feFuncR type="table" tableValues="0.5 0 1"/>
+        <feFuncG type="table" tableValues="0.5 0 1"/>
+        <feFuncB type="table" tableValues="0.5 0 1"/>
+      </feComponentTransfer>
+      <feColorMatrix in="dist" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="sum"/>
+      <feComponentTransfer in="sum" result="mask">
+        <feFuncA type="linear" slope="6.667" intercept="-1"/>
+      </feComponentTransfer>
+      <feComposite in="SourceGraphic" in2="mask" operator="in"/>
+    </filter>
+    <!-- 裁掉示例圖右下角的「示例圖」字樣 -->
+    <clipPath id="garment-crop" clipPathUnits="userSpaceOnUse">
+      <rect x="0" y="0" width="600" height="532"/>
+    </clipPath>
+  </defs>
+</svg>
+
+<!-- 範例資料：內容和同資料夾的 wardrobe.csv、link_items.csv 相同。改資料時兩邊都要改。 -->
+<script type="text/csv" id="wardrobe-csv">
+衣櫃照片,照片檔,類別,顏色,描述
+A,wardrobe_A.jpg,上衣,白色,白色圓領短袖T恤
+B,wardrobe_B.jpg,上衣,黑色,黑色長袖針織衫
+C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
+</script>
+<script type="text/csv" id="link-items-csv">
+範例連結,網址,單品編號,單品名稱,類別,顏色,圖片檔
+1,https://shop.example/products/1001,L1-01,卡其色寬褲,褲子,卡其色,item_L1-01.jpg
+2,https://shop.example/products/1002,L2-01,黑色直筒褲,褲子,黑色,item_L2-01.jpg
+</script>
+
+<script>
+(() => {
+  // ---- 讀範例資料 ----
+  function parseCsv(id) {
+    const lines = document.getElementById(id).textContent.trim().split(/\r?\n/);
+    const headers = lines[0].split(',');
+    return lines.slice(1).map(line => {
+      const cells = line.split(',');
+      const row = {};
+      headers.forEach((h, i) => { row[h] = (cells[i] || '').trim(); });
+      return row;
+    });
+  }
+
+  const wardrobeRows = parseCsv('wardrobe-csv');
+  const wardrobeByFile = new Map(wardrobeRows.map(r => [r['照片檔'].toLowerCase(), r]));
+  const wardrobeOrder = wardrobeRows.map(r => r['衣櫃照片']);
+
+  const linksByUrl = new Map();
+  for (const r of parseCsv('link-items-csv')) {
+    if (!linksByUrl.has(r['網址'])) linksByUrl.set(r['網址'], { no: r['範例連結'], url: r['網址'], items: [] });
+    linksByUrl.get(r['網址']).items.push(r);
+  }
+
+  // ---- 狀態 ----
+  const wardrobe = new Map();   // 衣櫃照片代號 -> { row, url }
+  let currentLink = null;       // linksByUrl 裡的一筆，或 null
+
+  // ---- 小工具 ----
+  const $ = id => document.getElementById(id);
+  function el(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function setMsg(target, parts) {
+    target.replaceChildren(...parts.map(([text, warn]) => el('span', warn ? 'warn' : '', text)));
+  }
+
+  function textCard(item) {
+    const card = el('div', 'textcard');
+    card.append(
+      el('strong', '', item['單品名稱']),
+      el('span', 'meta', item['類別'] + '・' + item['顏色']),
+      el('span', 'note', '尚未放入 ' + item['圖片檔'])
+    );
+    return card;
+  }
+
+  // 商品圖：先顯示文字卡片，找到圖片檔才換成照片
+  function itemVisual(item) {
+    const box = el('div', 'visual');
+    box.append(textCard(item));
+    const img = new Image();
+    img.alt = item['單品名稱'];
+    img.addEventListener('load', () => box.replaceChildren(img), { once: true });
+    img.src = item['圖片檔'];
+    return box;
+  }
+
+  // ---- 搭配圖：衣服去背後合成在示意人形上 ----
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SKIN = '#e2bc9c', HAIR = '#3a2e28', SHOE = '#3a3532';
+  // 示例圖是 600×600。上衣的領口對到脖子；褲腰對到腰，褲子縱向拉長配合人形的腿長。
+  const SLOTS = {
+    top:    { x: 30, y: 52,    sx: 0.4, sy: 0.4 },
+    bottom: { x: 30, y: 176.7, sx: 0.4, sy: 0.667 },
+  };
+  const slotOf = category => (category === '褲子' ? 'bottom' : 'top');
+
+  function svgEl(tag, attrs, parent) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (parent) parent.append(n);
+    return n;
+  }
+
+  function drawPerson(svg) {
+    svgEl('ellipse', { cx: 150, cy: 522, rx: 62, ry: 6, fill: 'rgba(0,0,0,.08)' }, svg);
+    for (const cx of [128, 172]) svgEl('ellipse', { cx, cy: 513, rx: 17, ry: 7, fill: SHOE }, svg);
+    for (const [x1, x2] of [[135, 134], [165, 166]]) {
+      svgEl('line', { x1, y1: 250, x2, y2: 508, stroke: SKIN, 'stroke-width': 20, 'stroke-linecap': 'round' }, svg);
+    }
+    svgEl('rect', { x: 114, y: 236, width: 72, height: 44, rx: 10, fill: SKIN }, svg);
+    svgEl('polygon', { points: '108,106 192,106 186,246 114,246', fill: SKIN }, svg);
+    for (const [x1, x2] of [[197, 224], [103, 76]]) {
+      svgEl('line', { x1, y1: 112, x2, y2: 240, stroke: SKIN, 'stroke-width': 12, 'stroke-linecap': 'round' }, svg);
+    }
+    svgEl('rect', { x: 141, y: 76, width: 18, height: 38, rx: 6, fill: SKIN }, svg);
+    svgEl('circle', { cx: 150, cy: 58, r: 26, fill: SKIN }, svg);
+    svgEl('path', { d: 'M121 66 A30 30 0 1 1 179 66 Q150 38 121 66 Z', fill: HAIR }, svg);
+  }
+
+  function drawGarment(svg, href, slot, onError) {
+    const s = SLOTS[slot];
+    const g = svgEl('g', { transform: `translate(${s.x} ${s.y}) scale(${s.sx} ${s.sy})` }, svg);
+    const img = svgEl('image', {
+      href, width: 600, height: 600, preserveAspectRatio: 'none',
+      'clip-path': 'url(#garment-crop)', filter: 'url(#remove-bg)',
+    }, g);
+    if (onError) img.addEventListener('error', () => { g.remove(); onError(); }, { once: true });
+  }
+
+  function outfitCard(id, entry, link) {
+    const fig = el('figure', 'outfit');
+    fig.dataset.wardrobe = id;
+    fig.dataset.items = link.items.map(i => i['單品編號']).join(' ');
+    fig.append(el('figcaption', '', '衣櫃 ' + id + ' ＋ ' + link.items.map(i => i['單品編號']).join('、')));
+
+    const svg = svgEl('svg', {
+      viewBox: '0 0 300 540', role: 'img',
+      'aria-label': '示意人形穿著衣櫃 ' + id + ' ' + entry.row['描述'] + '和' + link.items.map(i => i['單品名稱']).join('、'),
+    });
+    drawPerson(svg);
+    const pieces = [
+      { slot: slotOf(entry.row['類別']), href: entry.url },
+      ...link.items.map(item => ({ slot: slotOf(item['類別']), href: item['圖片檔'], item })),
+    ];
+    for (const slot of ['bottom', 'top']) {          // 先畫褲子，上衣疊在上面
+      for (const p of pieces.filter(p => p.slot === slot)) {
+        const onError = p.item ? () => {
+          const box = el('div', 'visual');
+          box.append(textCard(p.item));
+          fig.append(box);
+        } : null;
+        drawGarment(svg, p.href, slot, onError);
+      }
+    }
+    for (const cx of [225, 75]) svgEl('circle', { cx, cy: 250, r: 8, fill: SKIN }, svg);
+
+    const stage = el('div', 'stage');
+    stage.append(svg);
+    fig.append(stage, caption('衣櫃', id, entry.row['描述']));
+    for (const item of link.items) fig.append(caption('新單品', item['單品編號'], item['單品名稱']));
+    return fig;
+  }
+
+  function caption(kind, id, name) {
+    const p = el('p', 'cap');
+    p.append(kind + ' ', el('b', '', id), '｜' + name);
+    return p;
+  }
+
+  // ---- 畫面 ----
+  function render() {
+    const items = $('items');
+    if (currentLink) {
+      items.replaceChildren(...currentLink.items.map(item => {
+        const wrap = el('div');
+        wrap.append(itemVisual(item), caption('新單品', item['單品編號'], item['單品名稱']));
+        return wrap;
+      }));
+    } else {
+      items.replaceChildren(el('p', 'empty', '貼上範例連結後，這裡會出現連結裡的單品。'));
+    }
+
+    const outfits = $('outfits');
+    if (wardrobe.size === 0) {
+      outfits.replaceChildren(el('p', 'empty', '還沒有衣櫃照片。按「拍下我的衣櫃」上傳後，才會產生搭配圖。'));
+    } else if (!currentLink) {
+      outfits.replaceChildren(el('p', 'empty', '貼上範例連結後，才會產生搭配圖。'));
+    } else {
+      const cards = wardrobeOrder.filter(id => wardrobe.has(id))
+        .map(id => outfitCard(id, wardrobe.get(id), currentLink));
+      outfits.replaceChildren(...cards);
+    }
+  }
+
+  // ---- 上傳連結 ----
+  $('link-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const value = $('link-input').value.trim();
+    if (!value) {
+      setMsg($('link-msg'), [['請先貼上網購連結。', true]]);
+      return;
+    }
+    const found = linksByUrl.get(value);
+    if (found) {
+      currentLink = found;
+      setMsg($('link-msg'), [['範例連結 ' + found.no + '：' + found.items.map(i => i['單品名稱']).join('、'), false]]);
+    } else {
+      currentLink = null;
+      setMsg($('link-msg'), [['找不到這個連結的商品，目前只支援範例連結。', true]]);
+    }
+    render();
+  });
+
+  // ---- 拍下我的衣櫃 ----
+  $('wardrobe-input').addEventListener('change', e => {
+    const input = e.target;
+    const added = [];
+    const rejected = [];
+    for (const file of input.files) {
+      const row = wardrobeByFile.get(file.name.toLowerCase());
+      if (!row) { rejected.push(file.name); continue; }
+      const id = row['衣櫃照片'];
+      if (wardrobe.has(id)) URL.revokeObjectURL(wardrobe.get(id).url);
+      wardrobe.set(id, { row, url: URL.createObjectURL(file) });
+      added.push(id + ' ' + row['描述']);
+    }
+    input.value = '';
+    const parts = [];
+    if (added.length) parts.push(['已加入衣櫃照片：' + added.join('、'), false]);
+    for (const name of rejected) parts.push(['「' + name + '」這不是範例衣櫃照片，沒有加入衣櫃。', true]);
+    setMsg($('wardrobe-msg'), parts);
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
