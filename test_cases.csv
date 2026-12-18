@@ -1,0 +1,4 @@
+﻿案例編號,使用者故事,Given,When,Then
+T1,看搭配圖,已上傳衣櫃照片 A、B、C,貼上範例連結 1（https://shop.example/products/1001）,「生成搭配完成的圖片」區出現 3 張搭配圖；每張都有 L1-01 卡其色寬褲，並各有 A、B、C 其中一件
+T2,看搭配圖（SHOULD NOT）,還沒上傳任何衣櫃照片,貼上範例連結 1（https://shop.example/products/1001）,SHOULD NOT 出現搭配圖
+T3,換一個網購連結比對,已用衣櫃照片 A 和範例連結 1 產生搭配圖,改貼範例連結 2（https://shop.example/products/1002）,搭配圖裡有 A 白色圓領短袖T恤和 L2-01 黑色直筒褲；沒有 L1-01 卡其色寬褲

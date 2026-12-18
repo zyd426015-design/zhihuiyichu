@@ -59,6 +59,11 @@
   .btn:focus-visible, .btn-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .btn svg { width: 18px; height: 18px; flex: none; }
   .btn-file { width: 100%; position: relative; }
+  .btn-secondary {
+    width: 100%; margin-top: 8px;
+    color: var(--accent); background: var(--surface); border: 1px solid var(--accent);
+  }
+  .btn-secondary:hover { background: var(--soft); }
   .visually-hidden {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -129,6 +134,7 @@
         拍下我的衣櫃
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
       </label>
+      <button type="button" id="sample-wardrobe" class="btn btn-secondary">使用示例衣櫃照片</button>
       <p id="wardrobe-msg" class="msg" aria-live="polite"></p>
     </div>
   </div>
@@ -344,7 +350,7 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
 
     const outfits = $('outfits');
     if (wardrobe.size === 0) {
-      outfits.replaceChildren(el('p', 'empty', '還沒有衣櫃照片。按「拍下我的衣櫃」上傳後，才會產生搭配圖。'));
+      outfits.replaceChildren(el('p', 'empty', '還沒有衣櫃照片。按「拍下我的衣櫃」或「使用示例衣櫃照片」後，才會產生搭配圖。'));
     } else if (!currentLink) {
       outfits.replaceChildren(el('p', 'empty', '貼上範例連結後，才會產生搭配圖。'));
     } else {
@@ -374,6 +380,11 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
   });
 
   // ---- 拍下我的衣櫃 ----
+  function releasePhoto(id) {
+    const prev = wardrobe.get(id);
+    if (prev && prev.url.startsWith('blob:')) URL.revokeObjectURL(prev.url);
+  }
+
   $('wardrobe-input').addEventListener('change', e => {
     const input = e.target;
     const added = [];
@@ -382,7 +393,7 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
       const row = wardrobeByFile.get(file.name.toLowerCase());
       if (!row) { rejected.push(file.name); continue; }
       const id = row['衣櫃照片'];
-      if (wardrobe.has(id)) URL.revokeObjectURL(wardrobe.get(id).url);
+      releasePhoto(id);
       wardrobe.set(id, { row, url: URL.createObjectURL(file) });
       added.push(id + ' ' + row['描述']);
     }
@@ -391,6 +402,19 @@ C,wardrobe_C.jpg,外套,淺藍色,淺藍色牛仔外套
     if (added.length) parts.push(['已加入衣櫃照片：' + added.join('、'), false]);
     for (const name of rejected) parts.push(['「' + name + '」這不是範例衣櫃照片，沒有加入衣櫃。', true]);
     setMsg($('wardrobe-msg'), parts);
+    render();
+  });
+
+  // ---- 使用示例衣櫃照片：直接用資料夾裡的 wardrobe_A/B/C.jpg ----
+  $('sample-wardrobe').addEventListener('click', () => {
+    const added = [];
+    for (const row of wardrobeRows) {
+      const id = row['衣櫃照片'];
+      releasePhoto(id);
+      wardrobe.set(id, { row, url: row['照片檔'] });
+      added.push(id + ' ' + row['描述']);
+    }
+    setMsg($('wardrobe-msg'), [['已加入衣櫃照片：' + added.join('、'), false]]);
     render();
   });
 
